@@ -1,14 +1,26 @@
 # SciVerify (`v0.3.1`)
 
+
 [![SciVerify CI](https://github.com/shady-ismail/sciverify/actions/workflows/ci.yml/badge.svg)](https://github.com/shady-ismail/sciverify/actions/workflows/ci.yml)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17191/badge)](https://www.bestpractices.dev/en/projects/17191)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/shady-ismail/sciverify/badge)](https://scorecard.dev/viewer/?uri=github.com/shady-ismail/sciverify)
+[![SWHID](https://archive.softwareheritage.org/badge/swh:1:snp:218fe41a930d761f3244d5eefe9daa55ed6b1dc6/)](https://archive.softwareheritage.org/swh:1:snp:218fe41a930d761f3244d5eefe9daa55ed6b1dc6)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24563656.svg)](https://doi.org/10.5281/zenodo.24563656)
+[![HAL CNRS](https://img.shields.io/badge/HAL_CNRS-hal--05885271-1f5e4b)](https://hal.science/hal-05885271)
+[![Octopus.ac](https://img.shields.io/badge/Octopus.ac-10.57874%2Fpmwx--am29-1f5e4b)](https://doi.org/10.57874/pmwx-am29)
+
 
 **License:** MIT | **Python:** `3.10–3.13` (`numpy`, `z3-solver`) | **Author:** Shady Fouad Saber Ismail (`ORCID: 0009-0005-3920-2333`)
 
+
 When the same language model writes a numerical Python function and its `pytest` file, test suites frequently turn circular: the test copies the implementation's unstable formula or checks only toy inputs like `[1.0, 2.0, 3.0]` and `np.eye(3)`. CI stays green while floating-point cancellation, rank broadcasting, `NaN` dilution, or cross-validation leakage corrupts scientific results.
+
 
 `SciVerify` (`pip install -e .`) provides a deterministic external check aligned with Working Group 4 (`4A`, `4B`, `4H`) of the May 2026 Edinburgh Workshop Report (`DOI: 10.5281/zenodo.20320884`).
 
+
 ## Reproduce the Python `3.12.16` Real-World Evaluation
+
 
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
@@ -18,7 +30,9 @@ pytest -q
 python -m benchmark.real_world_historical_eval
 ```
 
+
 ### Empirical Results on Real Scientific Python Code (`SHA-256: c3ca7195ca4d98cd...`)
+
 
 1. **Track A — 18 Documented Historical Scientific Python Bug Classes** (`scipy`, `astropy`, `lifelines`, `emcee`, `pyod`, `statsmodels`, `xarray`):
    - Baseline smoke `pytest` suites caught **`1 / 18` (`5.6%`)**.
@@ -28,3 +42,4 @@ python -m benchmark.real_world_historical_eval
    - **Unsupported / skipped cleanly (`105 / 160 = 65.6%`):** compiled C/Fortran ufuncs without Python AST (`0`), multi-argument/stateful estimators (`74`), and restricted-domain routines (`31`).
    - **False-positive rate:** **`7 / 55` (`12.73%`)** under uncalibrated heuristic inference, dropping to **`1 / 55` (`1.82%`)** once a 3-line `ScientificContract` specifies equivariance vs invariance.
 3. **Internal Solver Regression Suite (Appendix Sanity Check Only):** `python -m sciverify benchmark` runs `6,000` parameterized unit templates verifying internal solver regressions (`11.9s`); because those templates are self-generated, they are treated strictly as internal unit tests rather than real-world efficacy evidence.
+
