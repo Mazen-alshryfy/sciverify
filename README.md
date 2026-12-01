@@ -1,45 +1,99 @@
 # SciVerify (`v0.3.1`)
 
-
-[![SciVerify CI](https://github.com/shady-ismail/sciverify/actions/workflows/ci.yml/badge.svg)](https://github.com/shady-ismail/sciverify/actions/workflows/ci.yml)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17191/badge)](https://www.bestpractices.dev/en/projects/17191)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17191/badge)](https://www.bestpractices.dev/projects/17191)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/shady-ismail/sciverify/badge)](https://scorecard.dev/viewer/?uri=github.com/shady-ismail/sciverify)
-[![SWHID](https://archive.softwareheritage.org/badge/swh:1:snp:218fe41a930d761f3244d5eefe9daa55ed6b1dc6/)](https://archive.softwareheritage.org/swh:1:snp:218fe41a930d761f3244d5eefe9daa55ed6b1dc6)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24563656.svg)](https://doi.org/10.5281/zenodo.24563656)
-[![HAL CNRS](https://img.shields.io/badge/HAL_CNRS-hal--05885271-1f5e4b)](https://hal.science/hal-05885271)
-[![Octopus.ac](https://img.shields.io/badge/Octopus.ac-10.57874%2Fpmwx--am29-1f5e4b)](https://doi.org/10.57874/pmwx-am29)
+[![REUSE status](https://api.reuse.software/badge/github.com/shady-ismail/sciverify)](https://api.reuse.software/info/github.com/shady-ismail/sciverify)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24563654.svg)](https://doi.org/10.5281/zenodo.24563654)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
+**Contract-based, SMT-assisted, and mutation testing for scientific Python.**
 
-**License:** MIT | **Python:** `3.10–3.13` (`numpy`, `z3-solver`) | **Author:** Shady Fouad Saber Ismail (`ORCID: 0009-0005-3920-2333`)
+## Statement of Need
 
+In scientific Python workflows, numerical routines and their unit tests are often developed together, whether manually or with code-generation assistants. Defective implementations frequently return finite, plausible numbers without raising exceptions—for example catastrophic IEEE-754 cancellation in one-pass variance, wrong-axis division when `keepdims=True` is omitted on square test matrices, `(N, 1) - (N,)` outer-product broadcasting, `nan_to_num` denominator dilution, cross-validation fold leakage, or correlated parallel Monte Carlo seeds. When unit tests mirror implementation formulas or exercise only small, well-conditioned inputs, continuous integration stays green while mathematical invariants fail.
 
-When the same language model writes a numerical Python function and its `pytest` file, test suites frequently turn circular: the test copies the implementation's unstable formula or checks only toy inputs like `[1.0, 2.0, 3.0]` and `np.eye(3)`. CI stays green while floating-point cancellation, rank broadcasting, `NaN` dilution, or cross-validation leakage corrupts scientific results.
+`SciVerify` audits pairs of scientific implementations and test suites locally without network access by combining four layers:
+1. **Static AST tautology auditing** (`sciverify/ast_tautology.py`)
+2. **Z3 SMT adversarial witness synthesis** (`sciverify/z3_synthesizer.py`)
+3. **Domain-specific scientific AST mutation testing** (`sciverify/scientific_mutator.py`, 11 operators)
+4. **Metamorphic execution & 80-digit `Decimal` condition-number shadow** (`sciverify/metamorphic_runner.py`, `sciverify/decimal_shadow.py`)
 
+## Installation
 
-`SciVerify` (`pip install -e .`) provides a deterministic external check aligned with Working Group 4 (`4A`, `4B`, `4H`) of the May 2026 Edinburgh Workshop Report (`DOI: 10.5281/zenodo.20320884`).
-
-
-## Reproduce the Python `3.12.16` Real-World Evaluation
-
+Requires Python `>= 3.10`, `numpy>=1.24`, and `z3-solver>=4.12`:
 
 ```bash
-python3.12 -m venv .venv && source .venv/bin/activate
-pip install numpy scipy pandas z3-solver pytest lifelines emcee pyod astropy
-pip install -e .
-pytest -q
-python -m benchmark.real_world_historical_eval
+git clone https://github.com/shady-ismail/sciverify.git
+cd sciverify
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
 ```
 
+Optional benchmark dependencies (`scipy`, `pandas`, `astropy`, `lifelines`, `emcee`, `pyod`):
 
-### Empirical Results on Real Scientific Python Code (`SHA-256: c3ca7195ca4d98cd...`)
+```bash
+pip install -e ".[dev,benchmark]"
+```
 
+## Quickstart
 
-1. **Track A — 18 Documented Historical Scientific Python Bug Classes** (`scipy`, `astropy`, `lifelines`, `emcee`, `pyod`, `statsmodels`, `xarray`):
-   - Baseline smoke `pytest` suites caught **`1 / 18` (`5.6%`)**.
-   - `SciVerify v0.3.1` dynamically caught **`14 / 18` (`77.8%`)**—including general AST-lifted `80`-digit `Decimal` differential shadow execution filtered by component-wise local condition number (`kappa_i <= 10^4`)—and **missed `4 / 18` (`22.2%`)** (`scipy.special.betainc` transcendental branch accuracy outside `QF_FP`, `lifelines` Breslow-vs-Efron tie convention, `astropy.io.fits` ASCII header parsing, and `scipy.sparse` compiled C++ `int32` overflow above `2^31 - 1` nonzeros).
-2. **Track B — `160` Unmodified Production Callables Inspected Live** (`scipy` `1.18.1`, `astropy` `8.0.2`, `lifelines` `0.30.0`, `emcee` `3.1.6`, `pyod` `3.6.8`):
-   - **Supported pure-Python/array callables:** `55 / 160` (`34.4%`), median latency **`0.41 ms`** (`p95 = 3.26 ms`).
-   - **Unsupported / skipped cleanly (`105 / 160 = 65.6%`):** compiled C/Fortran ufuncs without Python AST (`0`), multi-argument/stateful estimators (`74`), and restricted-domain routines (`31`).
-   - **False-positive rate:** **`7 / 55` (`12.73%`)** under uncalibrated heuristic inference, dropping to **`1 / 55` (`1.82%`)** once a 3-line `ScientificContract` specifies equivariance vs invariance.
-3. **Internal Solver Regression Suite (Appendix Sanity Check Only):** `python -m sciverify benchmark` runs `6,000` parameterized unit templates verifying internal solver regressions (`11.9s`); because those templates are self-generated, they are treated strictly as internal unit tests rather than real-world efficacy evidence.
+Run the standalone worked examples:
 
+```bash
+python3 examples/quickstart_audit.py
+```
+
+Or use the command-line interface directly:
+
+```bash
+# Z3 QF_FP binary64 absorption witness (d + 1.0 == d under RNE)
+sciverify prove-fp64 --min-power 53
+
+# Audit an implementation + test pair against a scientific contract
+sciverify audit impl.py test_impl.py --fn sample_variance --family ieee754_cancellation
+```
+
+## Automated Tests
+
+```bash
+pytest -v
+```
+
+## Reproducible Empirical Evaluation (`Python 3.12`)
+
+Reproduce the Track A historical regression evaluation locally:
+
+```bash
+python3 -m benchmark.real_world_historical_eval
+```
+
+| Evaluation Suite | Scope | Baseline / Naive | SciVerify (`v0.3.1`) | Artifact SHA-256 Prefix |
+| --- | --- | --- | --- | --- |
+| Synthetic Torture Benchmark | 5,400 buggy + 600 sound controls (6 families) | 16.8% caught (83.2% false green) | **100.0% caught**, 0 FP (`503.9` cases/s) | `316bb5be...` |
+| Track A: Historical Regressions | 18 real bugs (`SciPy`, `Astropy`, `lifelines`, `xarray`, `PyOD`, `statsmodels`, `emcee`) | `1/18` (`5.6%`) | **`14/18` (`77.8%`)**; `4/18` missed | `c3ca7195...` |
+| Track B: Unmodified Wild Libraries | 160 callables across 7 libraries (`55` single-array supported, `105` skipped) | Uncalibrated heuristic: `7/55` FP (`12.73%`) | Declared contract: **`1/55` FP (`1.82%`)**, `0.41 ms` median | `c3ca7195...` |
+
+**Explicit Scope & Limitations:**
+- The 4 missed Track A cases (`v0.3.1`) are special-function asymptotic branching (`betainc`), survival tie-breaking conventions, locale-sensitive FITS header parsing, and 32-bit sparse CSR integer overflow—documented in `benchmark/results/real_world_py312_evaluation.json` as targets for future contract families.
+- `decimal_shadow.py` AST-lifts pure-Python algebraic routines only; compiled C/Fortran BLAS/LAPACK extensions and opaque ufuncs are skipped rather than lifted.
+- Companion regression corpus: [`shady-ismail/sciverify-benchmarks`](https://github.com/shady-ismail/sciverify-benchmarks) (Zenodo DOI [`10.5281/zenodo.24563658`](https://doi.org/10.5281/zenodo.24563658)).
+
+## Documentation
+
+- [Overview, Installation & Architecture](docs/index.md)
+- [Python API & CLI Reference](docs/api.md)
+- [Worked Examples](docs/examples.md)
+- [Draft JOSS Software Paper (`paper/paper.md`)](paper/paper.md)
+- [Changelog](CHANGELOG.md)
+
+## Community Guidelines & Support
+
+- **Contributing:** See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, testing requirements, and pull-request standards.
+- **Reporting Issues & Seeking Support:** Open an issue at [github.com/shady-ismail/sciverify/issues](https://github.com/shady-ismail/sciverify/issues) with Python version, OS, and a minimal reproducer.
+- **Code of Conduct:** Participation is governed by [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+- **Security Reports:** Follow private disclosure instructions in [SECURITY.md](SECURITY.md).
+- **EU Nonprofit Mirror:** [codeberg.org/shady-ismail/sciverify](https://codeberg.org/shady-ismail/sciverify).
+
+## Citation
+
+If you use `SciVerify` in research or CI workflows, please cite it using [`CITATION.cff`](CITATION.cff) or Zenodo Concept DOI `10.5281/zenodo.24563654`.

@@ -20,7 +20,9 @@ class TestSciVerifySelf(unittest.TestCase):
     def test_bitblasted_fp64_absorption_theorem(self) -> None:
         proof = prove_ieee754_float64_absorption_bitblast(53)
         self.assertEqual(proof["status"], "sat")
-        self.assertIn("2**53", proof["witness_d"])
+        self.assertIn("2**", proof["witness_d"])
+        exp = int(proof["witness_d"].split("2**")[1].rstrip(")"))
+        self.assertGreaterEqual(exp, 53)
 
     def test_tautology_mirror_and_loose_tolerance_detected(self) -> None:
         impl = "def f(x):\n    return (np.sum(x ** 2) - (np.sum(x) ** 2) / 3) / 2\n"
