@@ -1,0 +1,85 @@
+# SPDX-FileCopyrightText: 2026 Shady Ismail
+#
+# SPDX-License-Identifier: MIT
+
+name: JOSS Paper Draft Build & Citation Check
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "paper/**"
+      - ".github/workflows/joss-paper.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "paper/**"
+      - ".github/workflows/joss-paper.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-joss-pdf:
+    name: Validate Metadata & Compile Official JOSS PDF (Inara)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify JOSS 2026 required sections, word count, and BibTeX parity
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          md = pathlib.Path("paper/paper.md").read_text(encoding="utf-8")
+          bib = pathlib.Path("paper/paper.bib").read_text(encoding="utf-8")
+          parts = md.split("---", 2)
+          assert len(parts) == 3, "Missing YAML frontmatter in paper/paper.md"
+          body = parts[2]
+
+          required_headings = [
+              "# Summary",
+              "# Statement of need",
+              "# State of the field",
+              "# Software design",
+              "# Research impact statement",
+              "# AI usage disclosure",
+              "# References",
+          ]
+          for h in required_headings:
+              assert h in body, f"Missing required JOSS 2026 heading: {h}"
+
+          words = re.findall(r"\b\w+\b", body)
+          print(f"Word count: {len(words)} (JOSS guideline: 750-1750)")
+          assert 750 <= len(words) <= 1750, f"Word count {len(words)} outside JOSS range"
+
+          cited = set(re.findall(r"@([A-Za-z0-9_]+)", body))
+          defined = set(re.findall(r"@\w+\{([A-Za-z0-9_]+),", bib))
+          missing = sorted(cited - defined)
+          unused = sorted(defined - cited)
+          print(f"BibTeX keys defined={len(defined)}, cited={len(cited)}, missing={missing}, unused={unused}")
+          assert not missing, f"Missing BibTeX keys: {missing}"
+          assert not unused, f"Unused BibTeX keys: {unused}"
+          PY
+
+      - name: Compile JOSS PDF using digest-pinned openjournals/inara
+        run: |
+          docker run --rm \
+            --volume "${{ github.workspace }}/paper:/data" \
+            --user "$(id -u):$(id -g)" \
+            --env JOURNAL=joss \
+            openjournals/inara@sha256:9909510a40e6ca5c372c5ae770991436446d636aa7e7958299e9656e23a27e87 \
+            -o pdf paper.md
+          ls -lh paper/paper.pdf
+          test -s paper/paper.pdf
+
+      - name: Upload compiled JOSS draft PDF artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sciverify-joss-paper-pdf
+          path: paper/paper.pdf
+          retention-days: 30
