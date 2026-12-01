@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Shady Ismail
+# SPDX-License-Identifier: MIT
+#
+# Orthogonal ownership boundaries for sciverify.
+# Branch protection does not enforce CODEOWNERS review while bus_factor = 1;
+# enforcement activates once an independent Co-Maintainer is onboarded.
+
+# Verification engine & scientific modules
+/sciverify/                     @shady-ismail
+
+# Tests, benchmarks & fuzz harnesses
+/tests/                         @shady-ismail
+/benchmark/                     @shady-ismail
+/.clusterfuzzlite/              @shady-ismail
+
+# Manuscript, documentation & governance
+/paper/                         @shady-ismail
+/docs/                          @shady-ismail
+/GOVERNANCE.md                  @shady-ismail
+/MAINTAINERS.md                 @shady-ismail
+/CUSTODIAN.md                   @shady-ismail
+/SECURITY.md                    @shady-ismail
+
+# Release verification & CI workflows
+/scripts/                       @shady-ismail
+/.github/workflows/             @shady-ismail
