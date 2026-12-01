@@ -27,3 +27,13 @@ python -m benchmark.real_world_historical_eval
 ## Security Reports
 
 Please do **not** report security vulnerabilities in public issues or pull requests. See `SECURITY.md` for private reporting instructions.
+
+## Developer Certificate of Origin (DCO)
+
+All human-authored commits must include a `Signed-off-by` trailer (`git commit -s`) certifying compliance with the **Developer Certificate of Origin v1.1** (`https://developercertificate.org/`). Automated dependency bots (`dependabot[bot]`, `renovate[bot]`) are exempt.
+
+## Governance, Attribution & Verification References
+
+- Governance, Maintainer Ladder & Co-Authorship Policy: [GOVERNANCE.md](GOVERNANCE.md) · [MAINTAINERS.md](MAINTAINERS.md)
+- Independent Release Verification: [CUSTODIAN.md](CUSTODIAN.md)
+- Architecture, Security Assurance & Roadmap: [docs/ARCHITECTURE_AND_SECURITY_ASSURANCE.md](docs/ARCHITECTURE_AND_SECURITY_ASSURANCE.md)
